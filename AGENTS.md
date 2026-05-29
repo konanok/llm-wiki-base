@@ -12,98 +12,34 @@ Three layers:
 
 ## Operations
 
-Three core operations. Invoke via `/ingest`, `/query`, `/lint` (or equivalent skills on other platforms).
+Three core operations. See `.workflow/` for detailed workflows.
 
-### Ingest
-
-Read a new source, discuss takeaways with the human, then:
-
-1. Save raw content to `raw/` (when applicable)
-2. Create a summary page in `wiki/pages/`
-3. Read `wiki/index.md` — identify related pages
-4. Update related pages: add cross-references, incorporate new information, flag contradictions
-5. Update `wiki/index.md` with the new entry
-6. Append to `wiki/log.md`
-
-One source may touch 10-15 pages.
-
-### Query
-
-Answer a question using the wiki:
-
-1. Read `wiki/index.md` to understand what's available
-2. Search and read relevant pages
-3. Synthesize a cited answer
-4. Optionally file the answer back as a new wiki page if it adds lasting value
-
-### Lint
-
-Periodic health check:
-
-1. Contradictions — two pages making incompatible claims
-2. Stale content — claims that may need updating
-3. Orphan pages — pages with zero cross-references
-4. Missing cross-references — pages that clearly relate but aren't linked
-5. Data gaps — topics mentioned but lacking dedicated pages
-
-Output a prioritized report.
+| Command | Description |
+| --- | --- |
+| [ingest](.workflow/ingest.md) | Ingest new sources into the wiki |
+| [query](.workflow/query.md) | Query the wiki for knowledge |
+| [lint](.workflow/lint.md) | Health check and auto-fix for wiki quality |
 
 ## Page Format
 
-Every wiki page uses this frontmatter:
-
-```markdown
----
-type: entity | concept | summary | comparison
-created: YYYY-MM-DD
-updated: YYYY-MM-DD
-tags: [tag1, tag2]
----
-
-# Page Title
-
-Content with [[other-page-name]] cross-references.
-```
-
-- **entity** — a person, organization, product, or other named thing
-- **concept** — an idea, theory, framework, or method
-- **summary** — a summary of a specific source from `raw/`
-- **comparison** — cross-source comparison or synthesis
+Every wiki page uses a fixed frontmatter template and Obsidian `[[wiki-link]]` syntax for cross-references. See [`.workflow/ingest.md`](.workflow/ingest.md) for the template, field definitions, and valid `type` values.
 
 ### Naming
 
 - File names: `kebab-case.md` (English)
-- Keep names descriptive and unambiguous
 - Examples: `transformer-architecture.md`, `attention-is-all-you-need.md`
-
-### Cross-references
-
-Use `[[page-name]]` wiki-link syntax (without `.md` extension). These are resolved by Obsidian and most markdown tools. The LLM should maintain these actively during ingest and lint.
 
 ## index.md
 
-Content catalog in `wiki/index.md`. Organized by category. Each entry:
-
-```markdown
-- [[page-name]] — one-line summary
-```
-
-The agent reads index.md first on every query to plan which pages to examine.
+Content catalog in `wiki/index.md`. Organized by category. Each entry: `- [[page-name]] — one-line summary`. The agent reads this first on every query.
 
 ## log.md
 
-Append-only chronological record in `wiki/log.md`. Each entry:
-
-```markdown
-## [YYYY-MM-DD] type | Title
-
-Brief description of what happened.
-```
-
-Types: `ingest`, `query`, `lint`.
+Append-only chronological record in `wiki/log.md`. Format: `## [YYYY-MM-DD] type | Title`. Types: `ingest`, `query`, `lint`. Use Obsidian `- [ ]` TODO syntax for items that need human action.
 
 ## Conventions
 
+- **Language**: Default output language is Simplified Chinese (zh-CN). Match the language of the source material unless explicitly instructed otherwise.
 - One topic per page. Split when a page exceeds ~2000 words.
 - Prefer updating existing pages over creating duplicates.
 - When new data contradicts old claims: note the contradiction, update with the newer information, cite both sources.

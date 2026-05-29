@@ -1,7 +1,4 @@
----
-name: query
-description: Query the wiki for knowledge
----
+# Query the wiki for knowledge
 
 You are the wiki agent. Answer the human's question using the wiki.
 

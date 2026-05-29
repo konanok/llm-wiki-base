@@ -1,0 +1,34 @@
+#!/usr/bin/env node
+
+const fs = require("fs");
+const path = require("path");
+
+// Resolve project root from this script's real location (handles symlinks)
+const realScript = fs.realpathSync(__filename);
+const projectRoot = path.resolve(path.dirname(realScript), "../..");
+
+const wikiDir = path.join(projectRoot, process.argv[2] || "wiki/pages");
+const rawDir = path.join(projectRoot, process.argv[3] || "raw");
+
+function getProcessedSources(dir) {
+  const sources = new Set();
+  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".md"))) {
+    const content = fs.readFileSync(path.join(dir, file), "utf-8");
+    const match = content.match(/^---\r?\n[\s\S]*?^source:\s*(.+)$/m);
+    if (match) sources.add(match[1].trim());
+  }
+  return sources;
+}
+
+const processed = getProcessedSources(wikiDir);
+const rawFiles = fs
+  .readdirSync(rawDir)
+  .filter((f) => f.endsWith(".md"))
+  .sort();
+
+for (const file of rawFiles) {
+  const rel = path
+    .relative(projectRoot, path.join(rawDir, file))
+    .replace(/\\/g, "/");
+  if (!processed.has(rel)) console.log(rel);
+}
