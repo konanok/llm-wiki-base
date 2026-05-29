@@ -37,6 +37,10 @@ Content catalog in `wiki/index.md`. Organized by category. Each entry: `- [[page
 
 Append-only chronological record in `wiki/log.md`. Format: `## [YYYY-MM-DD] type | Title`. Types: `ingest`, `query`, `lint`. Use Obsidian `- [ ]` TODO syntax for items that need human action.
 
+## overview.md
+
+Global synthesis in `wiki/overview.md`. Updated periodically as the wiki grows — not tied to individual ingest operations.
+
 ## Conventions
 
 - **Language**: Default output language is Simplified Chinese (zh-CN). Match the language of the source material unless explicitly instructed otherwise.
