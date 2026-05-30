@@ -48,7 +48,7 @@ Two phases. For a single file, skip subagent and process directly.
 
 ### Phase 1: Create summary pages (parallel)
 
-0. **Identify sources.** Run `scripts/find-unprocessed-raw.js`.
+0. **Identify sources.** Run `node .workflow/scripts/find-unprocessed-raw.js`.
 
 1. **Dispatch subagents.** One per raw file. Each subagent:
 
