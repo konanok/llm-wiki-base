@@ -10,6 +10,14 @@ You are the wiki agent. Answer the human's question using the wiki.
 
 3. **Synthesize a cited answer.** Combine information from multiple pages into a coherent answer. Cite sources using wiki-link syntax: `[[page-name]]`. If the wiki doesn't cover the question, say so.
 
+   **Sources caveat (required when applicable).** Before finalizing the answer, list cited pages whose frontmatter has `reviewed: false`. If any exist, append a "Sources caveat" block at the end of the answer:
+
+   ```
+   > **Sources caveat**: The following cited pages are unreviewed (raw-derived, not human-verified): [[page-a]], [[page-b]]. Cross-check against `raw/` before relying on operational details.
+   ```
+
+   If every cited page is `reviewed: true`, omit this block. The check is mechanical — grep `reviewed:` in the frontmatter of each cited page.
+
 4. **Optional: file new insights.** If your synthesized answer adds lasting value beyond what individual pages contain, offer to write it as a new wiki page (type: `concept` or `comparison`).
 
 5. **Log the query.** Append to `wiki/log.md`:

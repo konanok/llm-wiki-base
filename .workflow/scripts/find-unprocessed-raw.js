@@ -14,7 +14,8 @@ function getProcessedSources(dir) {
   const sources = new Set();
   for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".md"))) {
     const content = fs.readFileSync(path.join(dir, file), "utf-8");
-    const match = content.match(/^---\r?\n[\s\S]*?^source:\s*(.+)$/m);
+    // [^\r\n] avoids capturing CR on CRLF files; trim handles trailing spaces.
+    const match = content.match(/^---\r?\n[\s\S]*?^source:\s*([^\r\n]+)/m);
     if (match) sources.add(match[1].trim());
   }
   return sources;

@@ -44,32 +44,58 @@ reviewed: false
 
 ## Process
 
-Two phases. For a single file, skip subagent and process directly.
+Two phases.
 
-### Phase 1: Create summary pages (parallel)
+### Phase 1: Create summary pages
 
 0. **Identify sources.** Run `node .workflow/scripts/find-unprocessed-raw.js`.
 
-1. **Dispatch subagents.** One per raw file. Each subagent:
+1. **Decide on parallelism.** Estimate the work, then choose one of:
 
-   **Scope**: Create ONE summary page in `wiki/pages/`. Do NOT update index.md, log.md, or any other page.
+   - **Direct (main agent processes all sources sequentially)** — preferred for small batches. Total context cost is usually lower because subagent dispatch has non-trivial overhead per worker.
+   - **Parallel subagents (one per raw file)** — preferred for large or heterogeneous batches. Subagents isolate per-file context so the main agent doesn't accumulate cross-source noise.
 
-   **Input**: Raw file path, today's date.
+   Use this framework, not a hard threshold:
 
-   **Instructions**: Read the raw source. Create a summary page following the frontmatter template above. Write in the source language. Use `[[page-name]]` wiki-links for cross-references.
+   | Signal | Lean direct | Lean parallel |
+   | --- | --- | --- |
+   | Total raw size | < ~30 KB / ~1000 lines combined | larger |
+   | File count | 1–5 | > 10 |
+   | Source heterogeneity | all sources from one domain | sources span very different domains (subagent isolation reduces context contamination) |
 
-   **Output**: Page path, tags, entities mentioned, topic keywords.
+   When unsure, default to direct — subagent overhead is real, and a misjudged "lean parallel" call costs more than a misjudged "lean direct" call.
 
-   If a subagent fails, log the failure and continue.
+   **Document the decision** in the ingest log with a one-line rationale (e.g. "Direct: 15 files, ~28 KB, single domain"). Future ingests can calibrate against past decisions.
+
+2. **Process the sources.**
+
+   **If direct:** Read each raw file, then create one summary page per source in `wiki/pages/`. Write in the source language. Use `[[page-name]]` wiki-links for cross-references. Follow the frontmatter template above.
+
+   **If parallel:** Dispatch one subagent per raw file. Each subagent:
+
+   - **Scope**: Create ONE summary page in `wiki/pages/`. Do NOT update index.md, log.md, or any other page.
+   - **Input**: Raw file path, today's date.
+   - **Instructions**: Read the raw source. Create a summary page following the frontmatter template above. Write in the source language. Use `[[page-name]]` wiki-links for cross-references.
+   - **Output**: Page path, tags, entities mentioned, topic keywords.
+   - On failure, log the failure and continue.
 
 ### Phase 2: Consolidate (main agent, serial)
 
-2. **Update related pages.** Read `wiki/index.md`, find pages related to new sources, add cross-references, update `updated` dates.
+3. **Update related pages.** Read `wiki/index.md`, find pages related to new sources, add cross-references, update `updated` dates.
 
-3. **Update `wiki/index.md`.** Add new entries under appropriate categories.
+4. **Update `wiki/index.md`.** Add new entries under appropriate categories.
 
-4. **Append to `wiki/log.md`.** In auto mode, add `- [ ]` TODO for unreviewed pages.
+5. **Append to `wiki/log.md`.** Record the parallelism decision from step 1, the list of new pages, and (in auto mode) `- [ ]` TODO items for unreviewed pages.
 
-5. **Confirm review** (interactive only). Summarize changes. If confirmed, set `reviewed: true`.
+6. **Self-audit (recommended).** Dispatch one independent reviewer subagent. Give it: the list of newly-created summary pages, the corresponding raw files, and the constraint above ("Raw is the authoritative source"). Ask it to verify:
 
-6. **Offer to commit.**
+   - No raw content of operational value (commands, SQL, IPs, IDs, complete code blocks) was dropped from the summary.
+   - No claim was added that has no support in the raw file.
+   - No statement was narrowed or generalized in a way that changes its meaning.
+   - All `source:` paths in frontmatter resolve to real files in `raw/`.
+
+   Surface findings in the log under a "Self-audit" subsection. Critical findings (data drift, hallucinated facts) require fixing before commit; minor findings can be logged as `- [ ]` TODO. The reviewer is sequential, not a parallel worker.
+
+7. **Confirm review** (interactive only). Summarize changes. If the human confirms, set `reviewed: true`.
+
+8. **Offer to commit.**
