@@ -30,7 +30,8 @@ const path = require("path");
 const realScript = fs.realpathSync(__filename);
 const projectRoot = path.resolve(path.dirname(realScript), "../..");
 
-const pagesDir = path.join(projectRoot, process.argv[2] || "wiki/pages");
+// path.resolve (not path.join) so absolute user-supplied paths work as-is.
+const pagesDir = path.resolve(projectRoot, process.argv[2] || "wiki/pages");
 
 const pageFiles = fs
   .readdirSync(pagesDir)
@@ -42,10 +43,28 @@ const pageNames = new Set(pageFiles.map((f) => f.replace(/\.md$/, "")));
 // Extract [[target]] or [[target|alias]] -> target
 const LINK_RE = /\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g;
 
+// Replace fenced code blocks, HTML comments, and inline code with blanks so
+// [[wiki-link]] occurrences inside them are ignored. Preserving content
+// length keeps any future line-aware diagnostics accurate. We don't need a
+// full CommonMark parser — just enough to filter out the "this is example
+// markup, not a real link" cases (e.g. the AGENTS.md template lives on as
+// `[[page-name]]` placeholders inside example fences).
+function stripNonProse(text) {
+  text = text.replace(
+    /(^|\n)([ \t]{0,3})(`{3,}|~{3,})[^\n]*\n([\s\S]*?)(?:\n[ \t]{0,3}\3[ \t]*(?=\n|$)|$)/g,
+    (match, lead) => lead + match.slice(lead.length).replace(/[^\n]/g, " ")
+  );
+  text = text.replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, " "));
+  text = text.replace(/`[^`\n]*`/g, (m) => " ".repeat(m.length));
+  return text;
+}
+
 function extractLinks(content) {
   const links = new Set();
+  const cleaned = stripNonProse(content);
   let m;
-  while ((m = LINK_RE.exec(content)) !== null) {
+  LINK_RE.lastIndex = 0;
+  while ((m = LINK_RE.exec(cleaned)) !== null) {
     const target = m[1].trim();
     if (pageNames.has(target)) links.add(target);
   }
@@ -56,7 +75,7 @@ function extractLinks(content) {
 const pageContents = {};
 for (const f of pageFiles) {
   pageContents[f.replace(/\.md$/, "")] = fs.readFileSync(
-    path.join(pagesDir, f),
+    path.resolve(pagesDir, f),
     "utf-8"
   );
 }
@@ -90,14 +109,19 @@ rows.sort(
 const inW = Math.max(2, ...rows.map((r) => String(r.in).length));
 const outW = Math.max(3, ...rows.map((r) => String(r.out).length));
 
-// Note: incoming counts are page-to-page only; index.md is excluded by design.
+// Header notes that "in" excludes index.md catalog references — without this
+// reminder, [no-page-incoming] looks like a problem to be fixed when it might
+// just mean "page is reachable only via the index, which is fine".
+console.log(
+  `# in/out: page-to-page link counts (index.md catalog references not counted as incoming)`
+);
 console.log(`${"in".padStart(inW)}  ${"out".padStart(outW)}  page`);
 for (const r of rows) {
   const tag =
     r.in === 0 && r.out === 0
       ? "  [ORPHAN]"
       : r.in === 0
-      ? "  [no-incoming]"
+      ? "  [no-page-incoming]"
       : "";
   console.log(
     `${String(r.in).padStart(inW)}  ${String(r.out).padStart(outW)}  ${

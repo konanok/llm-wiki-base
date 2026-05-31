@@ -20,10 +20,14 @@ You are the wiki agent. Answer the human's question using the wiki.
 
 4. **Optional: file new insights.** If your synthesized answer adds lasting value beyond what individual pages contain, offer to write it as a new wiki page (type: `concept` or `comparison`).
 
-5. **Log the query.** Append to `wiki/log.md`:
+5. **Log the query.** Append to `wiki/log.md` using the "Log entry format" defined in AGENTS.md. For a `query` entry that means:
 
    ```
-   ## [YYYY-MM-DD] query | Question summary
+   ## [YYYY-MM-DD] query | <short topic summary>
 
-   Brief description of what was queried and what pages were consulted.
+   Question: <verbatim user question>
+   Cited: [[page-a]], [[page-b]]
+   Unreviewed cited: [[page-b]]
    ```
+
+   Set `Unreviewed cited: none` when every cited page has `reviewed: true`.

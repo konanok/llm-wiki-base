@@ -7,8 +7,9 @@ const path = require("path");
 const realScript = fs.realpathSync(__filename);
 const projectRoot = path.resolve(path.dirname(realScript), "../..");
 
-const wikiDir = path.join(projectRoot, process.argv[2] || "wiki/pages");
-const rawDir = path.join(projectRoot, process.argv[3] || "raw");
+// path.resolve (not path.join) so absolute user-supplied paths work as-is.
+const wikiDir = path.resolve(projectRoot, process.argv[2] || "wiki/pages");
+const rawDir = path.resolve(projectRoot, process.argv[3] || "raw");
 
 function getProcessedSources(dir) {
   const sources = new Set();

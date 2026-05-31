@@ -26,22 +26,25 @@ Three layers:
 
 ## Operations
 
-Three core operations. See `.workflow/` for detailed workflows.
+Three core operations. Each has a SOP file under `.workflow/` and is also exposed as a slash command (`/ingest`, `/query`, `/lint`) via symlinks under `.claude/commands/` and `.codebuddy/commands/` — both link back to the same source-of-truth files in `.workflow/`, so editing the SOP updates the slash command behavior automatically.
 
-| Command | Description |
-| --- | --- |
-| [ingest](.workflow/ingest.md) | Ingest new sources into the wiki |
-| [query](.workflow/query.md) | Query the wiki for knowledge |
-| [lint](.workflow/lint.md) | Health check and auto-fix for wiki quality |
+| Command | SOP | Description |
+| --- | --- | --- |
+| `/ingest` | [.workflow/ingest.md](.workflow/ingest.md) | Ingest new sources into the wiki |
+| `/query` | [.workflow/query.md](.workflow/query.md) | Query the wiki for knowledge |
+| `/lint` | [.workflow/lint.md](.workflow/lint.md) | Health check and auto-fix for wiki quality |
 
-## Commands
+## Scripts
 
-No build, lint, or test toolchain — this repo is markdown plus a single zero-dependency Node script.
+No build, lint, or test toolchain — the repo is markdown plus a small set of zero-dependency Node scripts under `.workflow/scripts/`. They produce the mechanical ground truth that the SOPs (especially `lint`) rely on instead of LLM grep-by-hand.
 
-| Command | Purpose |
-| --- | --- |
-| `node .workflow/scripts/find-unprocessed-raw.js` | List files in `raw/` with no corresponding summary page in `wiki/pages/`. Run this first during ingest. |
-| `node .workflow/scripts/find-unprocessed-raw.js <wiki-pages-dir> <raw-dir>` | Same, with custom paths (positional args). |
+All scripts accept optional positional path arguments; absolute paths are supported. Defaults assume the standard `wiki/pages/` and `raw/` layout.
+
+| Script | Purpose | Default usage |
+| --- | --- | --- |
+| `find-unprocessed-raw.js` | List files in `raw/` with no corresponding summary page in `wiki/pages/`. Run first during `/ingest`. | `node .workflow/scripts/find-unprocessed-raw.js [wiki-pages-dir] [raw-dir]` |
+| `check-broken-links.js` | List `[[wiki-links]]` in `wiki/pages/` and `wiki/index.md` that point to pages which do not exist. Exits non-zero on any breakage so it is pipeline-friendly. | `node .workflow/scripts/check-broken-links.js [wiki-pages-dir] [index-file]` |
+| `find-orphan-pages.js` | Print incoming/outgoing wiki-link counts per page; flags `[ORPHAN]` and `[no-page-incoming]` candidates. Excludes `index.md` from incoming counts by design (catalog reference, not a semantic relation). | `node .workflow/scripts/find-orphan-pages.js [wiki-pages-dir]` |
 
 ## Page Format
 
@@ -59,8 +62,30 @@ All summary/entity/concept/comparison pages live in `wiki/pages/`. Three special
 | File | Role |
 | --- | --- |
 | `wiki/index.md` | Content catalog, organized by category. Each entry: `- [[page-name]] — one-line summary`. The agent reads this first on every query. |
-| `wiki/log.md` | Append-only chronological record. Format: `## [YYYY-MM-DD] type | Title`. Types: `ingest`, `query`, `lint`. Use Obsidian `- [ ]` TODO syntax for items that need human action. |
+| `wiki/log.md` | Append-only chronological record. See "Log entry format" below. |
 | `wiki/overview.md` | Global synthesis. Updated periodically as the wiki grows — not tied to individual ingest operations. |
+
+### Log entry format
+
+Each entry starts with a level-2 heading: `## [YYYY-MM-DD] type | Title`. Types: `ingest`, `query`, `lint`. Use Obsidian `- [ ]` TODO syntax for items that need human action.
+
+Operation-specific fields under the heading. Fields are `key: value` lines (or `key:` followed by a list/block) so future agents can grep them mechanically:
+
+- **ingest** entries SHOULD include:
+  - `Parallelism: <Direct|Parallel>` — the mode chosen in Phase 1 step 1.
+  - `Rationale: <one-line reason>` — e.g. `15 files, ~28 KB, single domain`. Used to calibrate future ingest decisions.
+  - `New pages:` — bulleted list of `[[page-name]]` entries created.
+  - `Self-audit:` — findings from Phase 2 step 6, or `none` / `skipped`.
+- **lint** entries SHOULD include:
+  - `Auto-fixed:` — bulleted list of fixes applied.
+  - `Needs attention:` — bulleted `- [ ]` TODO list of remaining issues with severity tags.
+  - `Self-audit:` — findings from step 7, or `none` / `skipped`.
+- **query** entries SHOULD include:
+  - `Question: <verbatim user question>`
+  - `Cited: [[page-a]], [[page-b]], ...`
+  - `Unreviewed cited:` — list of cited pages with `reviewed: false`, or `none`.
+
+Treat these as a contract with future-you, not as decoration: the only reason they exist is so the next agent (or a script) can read past entries deterministically.
 
 ## Conventions
 

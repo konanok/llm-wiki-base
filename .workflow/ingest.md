@@ -59,7 +59,7 @@ Two phases.
 
    | Signal | Lean direct | Lean parallel |
    | --- | --- | --- |
-   | Total raw size | < ~30 KB / ~1000 lines combined | larger |
+   | Total raw size | < ~30 KB AND < ~1000 lines combined | ≥ ~30 KB OR ≥ ~1000 lines |
    | File count | 1–5 | > 10 |
    | Source heterogeneity | all sources from one domain | sources span very different domains (subagent isolation reduces context contamination) |
 
@@ -79,22 +79,36 @@ Two phases.
    - **Output**: Page path, tags, entities mentioned, topic keywords.
    - On failure, log the failure and continue.
 
-### Phase 2: Consolidate (main agent, serial)
+### Phase 2: Consolidate (main-agent driven, sequential steps)
 
 3. **Update related pages.** Read `wiki/index.md`, find pages related to new sources, add cross-references, update `updated` dates.
 
 4. **Update `wiki/index.md`.** Add new entries under appropriate categories.
 
-5. **Append to `wiki/log.md`.** Record the parallelism decision from step 1, the list of new pages, and (in auto mode) `- [ ]` TODO items for unreviewed pages.
+5. **Append to `wiki/log.md`.** Use the "Log entry format" defined in AGENTS.md. For an `ingest` entry that means at minimum:
 
-6. **Self-audit (recommended).** Dispatch one independent reviewer subagent. Give it: the list of newly-created summary pages, the corresponding raw files, and the constraint above ("Raw is the authoritative source"). Ask it to verify:
+   ```
+   ## [YYYY-MM-DD] ingest | <short title, e.g. "Ingested 3 papers on attention">
+
+   Parallelism: Direct
+   Rationale: 3 files, ~12 KB, single domain
+   New pages:
+   - [[attention-is-all-you-need]]
+   - [[transformer-architecture]]
+   - [[scaled-dot-product]]
+   Self-audit: none (skipped — single trivial source)
+   ```
+
+   In auto mode, also append `- [ ]` TODO items for any pages with `reviewed: false`.
+
+6. **Self-audit (recommended).** This is still a sequential step in Phase 2 — one reviewer runs after step 5, not alongside the Phase 1 workers. Dispatch one independent reviewer subagent. Give it: the list of newly-created summary pages, the corresponding raw files, and the constraint above ("Raw is the authoritative source"). Ask it to verify:
 
    - No raw content of operational value (commands, SQL, IPs, IDs, complete code blocks) was dropped from the summary.
    - No claim was added that has no support in the raw file.
    - No statement was narrowed or generalized in a way that changes its meaning.
    - All `source:` paths in frontmatter resolve to real files in `raw/`.
 
-   Surface findings in the log under a "Self-audit" subsection. Critical findings (data drift, hallucinated facts) require fixing before commit; minor findings can be logged as `- [ ]` TODO. The reviewer is sequential, not a parallel worker.
+   Surface findings in the log under the `Self-audit:` field (see log format in AGENTS.md). Critical findings (data drift, hallucinated facts) require fixing before commit; minor findings can be logged as `- [ ]` TODO.
 
 7. **Confirm review** (interactive only). Summarize changes. If the human confirms, set `reviewed: true`.
 

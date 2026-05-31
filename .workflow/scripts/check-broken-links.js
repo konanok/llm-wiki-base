@@ -26,8 +26,9 @@ const path = require("path");
 const realScript = fs.realpathSync(__filename);
 const projectRoot = path.resolve(path.dirname(realScript), "../..");
 
-const pagesDir = path.join(projectRoot, process.argv[2] || "wiki/pages");
-const indexFile = path.join(projectRoot, process.argv[3] || "wiki/index.md");
+// path.resolve (not path.join) so absolute user-supplied paths work as-is.
+const pagesDir = path.resolve(projectRoot, process.argv[2] || "wiki/pages");
+const indexFile = path.resolve(projectRoot, process.argv[3] || "wiki/index.md");
 
 const pageNames = new Set(
   fs
@@ -39,10 +40,30 @@ const pageNames = new Set(
 // Match [[target]] or [[target|alias]] -> target
 const LINK_RE = /\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g;
 
+// Replace fenced code blocks, HTML comments, and inline code with equal-length
+// blanks so [[wiki-link]] occurrences inside them are ignored. Preserving
+// length keeps line numbers and column offsets accurate for downstream
+// reporting. We don't need a full CommonMark parser — just enough to filter
+// out the "this is example markup, not a real link" cases.
+function stripNonProse(text) {
+  // Fenced code blocks: ``` or ~~~ at start of line (up to 3 leading spaces),
+  // closed by a fence of the same character with length >= the opener.
+  text = text.replace(
+    /(^|\n)([ \t]{0,3})(`{3,}|~{3,})[^\n]*\n([\s\S]*?)(?:\n[ \t]{0,3}\3[ \t]*(?=\n|$)|$)/g,
+    (match, lead) => lead + match.slice(lead.length).replace(/[^\n]/g, " ")
+  );
+  // HTML comments (may span lines).
+  text = text.replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, " "));
+  // Inline code: single-backtick spans (do not cross newlines).
+  text = text.replace(/`[^`\n]*`/g, (m) => " ".repeat(m.length));
+  return text;
+}
+
 function checkFile(absPath, displayPath) {
   const broken = [];
   if (!fs.existsSync(absPath)) return broken;
-  const lines = fs.readFileSync(absPath, "utf-8").split(/\r?\n/);
+  const raw = fs.readFileSync(absPath, "utf-8");
+  const lines = stripNonProse(raw).split(/\r?\n/);
   lines.forEach((line, idx) => {
     let m;
     LINK_RE.lastIndex = 0;
@@ -60,19 +81,27 @@ function checkFile(absPath, displayPath) {
   return broken;
 }
 
-const allBroken = [];
-
-// Check every page
+// Build a deduped scan list so a misconfiguration where indexFile lives inside
+// pagesDir (or vice versa) doesn't double-count broken links.
+const scanTargets = new Map(); // realpath -> displayPath
 for (const f of fs.readdirSync(pagesDir).filter((x) => x.endsWith(".md"))) {
-  const rel = path
-    .relative(projectRoot, path.join(pagesDir, f))
-    .replace(/\\/g, "/");
-  allBroken.push(...checkFile(path.join(pagesDir, f), rel));
+  const abs = path.resolve(pagesDir, f);
+  const real = fs.realpathSync(abs);
+  const rel = path.relative(projectRoot, abs).replace(/\\/g, "/");
+  scanTargets.set(real, rel);
+}
+if (fs.existsSync(indexFile)) {
+  const realIdx = fs.realpathSync(indexFile);
+  if (!scanTargets.has(realIdx)) {
+    const indexRel = path.relative(projectRoot, indexFile).replace(/\\/g, "/");
+    scanTargets.set(realIdx, indexRel);
+  }
 }
 
-// Check index
-const indexRel = path.relative(projectRoot, indexFile).replace(/\\/g, "/");
-allBroken.push(...checkFile(indexFile, indexRel));
+const allBroken = [];
+for (const [absPath, displayPath] of scanTargets) {
+  allBroken.push(...checkFile(absPath, displayPath));
+}
 
 if (allBroken.length === 0) {
   process.exit(0);

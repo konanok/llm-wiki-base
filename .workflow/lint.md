@@ -8,13 +8,13 @@ You are the wiki agent. Perform a health check on the wiki and auto-fix safe iss
 
 0. **Run health scripts first.** Use the output of these as the source of truth for mechanically-determined issues. Do NOT recompute them by hand from page contents — agents have produced off-by-one errors when grep'ing manually.
 
-   ```shell
+   ```bash
    node .workflow/scripts/find-unprocessed-raw.js     # raw files without summary pages
    node .workflow/scripts/check-broken-links.js       # [[wiki-links]] pointing to missing pages
    node .workflow/scripts/find-orphan-pages.js        # incoming/outgoing link counts per page
    ```
 
-   Treat zero-incoming pages from `find-orphan-pages.js` as candidates for the orphan check in step 2. Treat any output from `check-broken-links.js` as broken-link issues. Treat any output from `find-unprocessed-raw.js` as unprocessed-source issues.
+   Treat `[ORPHAN]` rows from `find-orphan-pages.js` as orphan-check candidates in step 2. Treat any output from `check-broken-links.js` as broken-link issues. Treat any output from `find-unprocessed-raw.js` as unprocessed-source issues.
 
 1. **Read all pages.** Start with `wiki/index.md`, then read every page in `wiki/pages/`. Build a complete picture of the wiki's content and cross-reference graph. This step is for semantic checks (contradictions, missing semantic links, stale claims) — the mechanical checks were already covered in step 0.
 
@@ -40,7 +40,7 @@ You are the wiki agent. Perform a health check on the wiki and auto-fix safe iss
    - [missing-link] Added link from page-a.md to page-b.md
    - [stale-date] Updated `updated` on page-c.md
 
-   ### Needs Attention
+   ### Needs attention
    - [contradiction] page-a.md vs page-b.md: description (Critical)
    - [orphan] page-d.md: no cross-references (Warning)
    - [unreviewed] page-e.md: needs human review (Warning)
@@ -50,19 +50,21 @@ You are the wiki agent. Perform a health check on the wiki and auto-fix safe iss
 
 5. **Offer to fix remaining issues.** For issues that need human judgment (contradictions, data gaps, unprocessed sources), let the human decide what to do.
 
-6. **Log the lint.** Append to `wiki/log.md`. Include auto-fixed details and `- [ ]` TODO items for remaining issues:
+6. **Log the lint.** Append to `wiki/log.md` using the "Log entry format" defined in AGENTS.md. For a `lint` entry that means:
 
    ```
    ## [YYYY-MM-DD] lint | Health check and auto-fix
 
-   ### Auto-fixed
+   Auto-fixed:
    - [missing-link] Added link from page-a.md to page-b.md
    - [stale-date] Updated `updated` on page-c.md
 
-   ### Needs Attention
+   Needs attention:
    - [ ] [contradiction] page-a.md vs page-b.md: description (Critical)
    - [ ] [unreviewed] page-e.md: needs human review (Warning)
    - [ ] [unprocessed] raw/filename.md: no summary page yet (Suggestion)
+
+   Self-audit: none (skipped)
    ```
 
 7. **Self-audit (recommended).** Dispatch one independent reviewer subagent. Give it: the lint report from step 4, a clean snapshot of the wiki, and the list of pages that were auto-fixed. Ask it to verify:
@@ -72,4 +74,4 @@ You are the wiki agent. Perform a health check on the wiki and auto-fix safe iss
    - The orphan/data-fidelity/contradiction lists are not missing anything obvious.
    - Any auto-added cross-reference reflects a genuine topical relationship, not just keyword overlap.
 
-   Surface the reviewer's findings as additional Needs Attention items in the log. The reviewer is a sequential second-pass auditor, not a parallel worker — see the concurrency note at the top.
+   Surface the reviewer's findings as additional `Needs attention:` items in the log (matching the field name defined in AGENTS.md → Log entry format). The reviewer is a sequential second-pass auditor, not a parallel worker — see the concurrency note at the top.
