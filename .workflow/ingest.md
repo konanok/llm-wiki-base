@@ -32,6 +32,8 @@ reviewed: false
 | `concept` | Abstract knowledge | Theories, frameworks, methodologies |
 | `summary` | Summary of a raw source | An article, a book's notes |
 | `comparison` | Cross-source comparison | Comparing perspectives from articles |
+| `til` | Conversation-distilled note written by note-distill | Today-I-learned notes from coding sessions |
+| `adr` | Conversation-distilled note written by note-distill | Architecture decision records from coding sessions |
 
 ## Modes
 

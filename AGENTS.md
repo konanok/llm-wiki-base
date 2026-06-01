@@ -50,6 +50,17 @@ All scripts accept optional positional path arguments; absolute paths are suppor
 
 Every wiki page uses a fixed frontmatter template and Obsidian `[[wiki-link]]` syntax for cross-references. See [`.workflow/ingest.md`](.workflow/ingest.md) for the template, field definitions, and valid `type` values.
 
+### Type enum
+
+| type | Description | Examples |
+| --- | --- | --- |
+| `entity` | Named things | People, organizations, products, tools |
+| `concept` | Abstract knowledge | Theories, frameworks, methodologies |
+| `summary` | Summary of a raw source | An article, a book's notes |
+| `comparison` | Cross-source comparison | Comparing perspectives from articles |
+| `til` | Conversation-distilled note written by note-distill | Today-I-learned notes from coding sessions |
+| `adr` | Conversation-distilled note written by note-distill | Architecture decision records from coding sessions |
+
 ### Naming
 
 - File names: `kebab-case.md` (English)
@@ -64,6 +75,16 @@ All summary/entity/concept/comparison pages live in `wiki/pages/`. Three special
 | `wiki/index.md` | Content catalog, organized by category. Each entry: `- [[page-name]] — one-line summary`. The agent reads this first on every query. |
 | `wiki/log.md` | Append-only chronological record. See "Log entry format" below. |
 | `wiki/overview.md` | Global synthesis. Updated periodically as the wiki grows — not tied to individual ingest operations. |
+
+### Wiki page subdirectories
+
+`wiki/pages/notes/` is the permanent home for note-distill output. Pages under this directory use `type: til` or `type: adr` and `source: note-distill:...`.
+
+- `notes/` is a permanent sedimentation area, not an inbox or lifecycle stage.
+- `til` / `adr` pages never change `type` to `concept`, `entity`, `summary`, or `comparison`, and are not moved as a promotion step.
+- Human review only flips `reviewed: false` to `reviewed: true`; it does not change `type` or file location.
+- If a note should be distilled into a stable concept/entity/comparison page, create a separate page in `wiki/pages/` or an appropriate type subdirectory, then add bidirectional `[[wiki-link]]` references.
+- Do not add `source_authority`, `evidence`, `session-note`, or an inbox buffer layer for note-distill pages.
 
 ### Log entry format
 
