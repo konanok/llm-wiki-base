@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 //
-// Report incoming/outgoing wiki-link counts for every page in wiki/pages/.
+// Report incoming/outgoing wiki-link counts for every page in wiki/pages/,
+// recursively.
 //
 // A page with 0 incoming AND 0 outgoing links is an orphan. A page with
 // 0 incoming but >0 outgoing is a "dead-end source". The agent uses this
@@ -13,6 +14,14 @@
 // Output (one line per page, sorted by incoming asc, outgoing asc, name):
 //   <incoming>  <outgoing>  <page-name>
 //
+// Page names are paths relative to pages-dir without .md, e.g. notes/foo.
+//
+// Link resolution:
+// - [[notes/foo]] resolves by page path relative to pages-dir (without .md).
+// - [[foo]] resolves by basename only when that basename is globally unique.
+// - Duplicate basenames are reported as ambiguity because bare links would be
+//   non-deterministic.
+//
 // Conventions:
 // - Incoming counts links from OTHER files in pages-dir only.
 //   index.md is intentionally EXCLUDED: in this wiki's design (Karpathy-style
@@ -21,7 +30,7 @@
 //   orphan check (every listed page gets +1 for free) and let the index
 //   substitute for real page-to-page topical links.
 // - Self-links and links from log.md are ignored.
-// - Outgoing counts unique [[page-name]] references in the page itself,
+// - Outgoing counts unique resolved page references in the page itself,
 //   excluding self-references and links to non-existent pages.
 
 const fs = require("fs");
@@ -33,12 +42,40 @@ const projectRoot = path.resolve(path.dirname(realScript), "../..");
 // path.resolve (not path.join) so absolute user-supplied paths work as-is.
 const pagesDir = path.resolve(projectRoot, process.argv[2] || "wiki/pages");
 
-const pageFiles = fs
-  .readdirSync(pagesDir)
-  .filter((f) => f.endsWith(".md"))
-  .sort();
+function walkMarkdownFiles(dir) {
+  if (!fs.existsSync(dir)) return [];
+  const results = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...walkMarkdownFiles(abs));
+    } else if (entry.isFile() && entry.name.endsWith(".md")) {
+      results.push(abs);
+    }
+  }
+  return results.sort((a, b) => a.localeCompare(b));
+}
 
-const pageNames = new Set(pageFiles.map((f) => f.replace(/\.md$/, "")));
+function pagePathFor(absPath) {
+  return path
+    .relative(pagesDir, absPath)
+    .replace(/\\/g, "/")
+    .replace(/\.md$/, "");
+}
+
+const pageFiles = walkMarkdownFiles(pagesDir);
+const pagePaths = new Set(pageFiles.map(pagePathFor));
+const basenameToPages = new Map();
+for (const page of pagePaths) {
+  const base = path.posix.basename(page);
+  if (!basenameToPages.has(base)) basenameToPages.set(base, []);
+  basenameToPages.get(base).push(page);
+}
+
+const basenameAmbiguities = [...basenameToPages.entries()]
+  .filter(([, pages]) => pages.length > 1)
+  .map(([basename, pages]) => ({ basename, pages: pages.sort() }))
+  .sort((a, b) => a.basename.localeCompare(b.basename));
 
 // Extract [[target]] or [[target|alias]] -> target
 const LINK_RE = /\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g;
@@ -59,25 +96,35 @@ function stripNonProse(text) {
   return text;
 }
 
+function normalizeTarget(target) {
+  return target.trim().split("#", 1)[0].replace(/\.md$/, "");
+}
+
+function resolveTarget(rawTarget) {
+  const target = normalizeTarget(rawTarget);
+  if (!target) return null;
+  if (target.includes("/")) return pagePaths.has(target) ? target : null;
+  const matches = basenameToPages.get(target) || [];
+  return matches.length === 1 ? matches[0] : null;
+}
+
 function extractLinks(content) {
   const links = new Set();
   const cleaned = stripNonProse(content);
   let m;
   LINK_RE.lastIndex = 0;
   while ((m = LINK_RE.exec(cleaned)) !== null) {
-    const target = m[1].trim();
-    if (pageNames.has(target)) links.add(target);
+    const resolved = resolveTarget(m[1].trim());
+    if (resolved) links.add(resolved);
   }
   return links;
 }
 
 // Read all page contents once
 const pageContents = {};
-for (const f of pageFiles) {
-  pageContents[f.replace(/\.md$/, "")] = fs.readFileSync(
-    path.resolve(pagesDir, f),
-    "utf-8"
-  );
+for (const abs of pageFiles) {
+  const page = pagePathFor(abs);
+  pageContents[page] = fs.readFileSync(abs, "utf-8");
 }
 
 // Build outgoing map: page -> Set of pages it links to (excluding self)
@@ -91,7 +138,7 @@ for (const page of Object.keys(pageContents)) {
 // Build incoming counts (page-to-page only; index.md intentionally excluded)
 const incoming = {};
 for (const page of Object.keys(pageContents)) incoming[page] = 0;
-for (const [_, targets] of Object.entries(outgoing)) {
+for (const targets of Object.values(outgoing)) {
   for (const t of targets) incoming[t] += 1;
 }
 
@@ -105,6 +152,10 @@ const rows = Object.keys(pageContents).map((p) => ({
 rows.sort(
   (a, b) => a.in - b.in || a.out - b.out || a.page.localeCompare(b.page)
 );
+
+for (const ambiguity of basenameAmbiguities) {
+  console.log(`AMBIGUITY  ${ambiguity.basename}  ->  ${ambiguity.pages.join(", ")}`);
+}
 
 const inW = Math.max(2, ...rows.map((r) => String(r.in).length));
 const outW = Math.max(3, ...rows.map((r) => String(r.out).length));
@@ -129,3 +180,5 @@ for (const r of rows) {
     }${tag}`
   );
 }
+
+if (basenameAmbiguities.length > 0) process.exit(1);
