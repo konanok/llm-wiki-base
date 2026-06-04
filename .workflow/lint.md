@@ -45,7 +45,7 @@ A note-distill page is detected by frontmatter `source: note-distill:*`, not by 
 
 3. **Auto-fix safe issues.** Apply fixes that require no human judgment:
    - **Missing cross-references** — add `[[page-name]]` links where pages clearly relate. Verify the relationship is topical, not merely keyword-shared. For note-distill pages, prefer linking from the note to stable pages; do not auto-add reverse links from stable pages to notes.
-   - **Stale `updated` dates** — update frontmatter `updated` timestamp on pages that were modified but not timestamped.
+   - **Stale `updated` dates** — update frontmatter `updated` timestamp on pages that were modified but not timestamped. "Modified" includes ANY file change: prose edits, link additions/removals, tag changes, frontmatter metadata updates. If you touched the file, update `updated` to the current real time (see the date/time rule in `ingest.md`).
    - **Tag cleanup** — deduplicate `tags` arrays without changing their meaning.
    - In `--mode=wiring`, these are the only permitted auto-fixes; do not rewrite prose, resolve contradictions, fill data gaps, or change page `type` / `reviewed`.
 
