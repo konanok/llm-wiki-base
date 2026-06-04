@@ -88,7 +88,7 @@ All summary/entity/concept/comparison pages live in `wiki/pages/`. Three special
 
 ### Log entry format
 
-Each entry starts with a level-2 heading: `## [YYYY-MM-DD] type | Title`. Types: `ingest`, `query`, `lint`. Use Obsidian `- [ ]` TODO syntax for items that need human action.
+Each entry starts with a level-2 heading: `## [YYYY-MM-DD] type | Title`. Types: `ingest`, `query`, `lint`. The date (YYYY-MM-DD) must be the real date of the operation — use a tool (e.g. shell `date`, system clock) to get the actual date; never fabricate. Use Obsidian `- [ ]` TODO syntax for items that need human action.
 
 Operation-specific fields under the heading. Fields are `key: value` lines (or `key:` followed by a list/block) so future agents can grep them mechanically:
 

@@ -14,6 +14,8 @@ reviewed: false
 ---
 ```
 
+> **Date/time rule.** `created` and `updated` must be the real current time — never fabricate a date or use `00:00:00` as a placeholder. Use a tool (e.g. shell `date`, system clock) to get the exact time.
+
 | Field | Description |
 | --- | --- |
 | `title` | Human-readable page title |
