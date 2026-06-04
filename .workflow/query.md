@@ -20,7 +20,12 @@ You are the wiki agent. Answer the human's question using the wiki.
 
 4. **Optional: file new insights.** If your synthesized answer adds lasting value beyond what individual pages contain, offer to write it as a new wiki page (type: `concept` or `comparison`).
 
-5. **Log the query.** Append to `wiki/log.md` using the "Log entry format" defined in AGENTS.md. For a `query` entry that means:
+5. **Handle user-provided facts (when applicable).** If the user supplies new factual information or corrections during the query, do NOT silently edit wiki pages. Always ask the user which path to take:
+
+   - **Small correction** (single fact, typo, wrong value): Ask "Should I directly update the page?" If confirmed, edit the page, update `updated` timestamp, and log as an `update` entry in log.md. Note any divergence from `raw/` in the `Divergence from raw:` field.
+   - **Large supplement** (multiple facts, new topic, paragraph-level content): Ask "Should I save this to `raw/` first and process through `/ingest`, or directly update the existing pages?" Follow the user's choice.
+
+6. **Log the query.** Append to `wiki/log.md` using the "Log entry format" defined in AGENTS.md. For a `query` entry that means:
 
    ```
    ## [YYYY-MM-DD] query | <short topic summary>

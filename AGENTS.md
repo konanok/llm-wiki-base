@@ -88,7 +88,7 @@ All summary/entity/concept/comparison pages live in `wiki/pages/`. Three special
 
 ### Log entry format
 
-Each entry starts with a level-2 heading: `## [YYYY-MM-DD] type | Title`. Types: `ingest`, `query`, `lint`. The date (YYYY-MM-DD) must be the real date of the operation — use a tool (e.g. shell `date`, system clock) to get the actual date; never fabricate. Use Obsidian `- [ ]` TODO syntax for items that need human action.
+Each entry starts with a level-2 heading: `## [YYYY-MM-DD] type | Title`. Types: `ingest`, `query`, `lint`, `update`. The date (YYYY-MM-DD) must be the real date of the operation — use a tool (e.g. shell `date`, system clock) to get the actual date; never fabricate. Use Obsidian `- [ ]` TODO syntax for items that need human action.
 
 Operation-specific fields under the heading. Fields are `key: value` lines (or `key:` followed by a list/block) so future agents can grep them mechanically:
 
@@ -105,6 +105,11 @@ Operation-specific fields under the heading. Fields are `key: value` lines (or `
   - `Question: <verbatim user question>`
   - `Cited: [[page-a]], [[page-b]], ...`
   - `Unreviewed cited:` — list of cited pages with `reviewed: false`, or `none`.
+- **update** entries are used when an existing wiki page is modified outside of an `ingest` or `lint` operation (e.g. user-provided correction or supplement during a query). They SHOULD include:
+  - `Updated: [[page-name]]` — the page(s) modified.
+  - `Type: user-correction | user-supplement` — the nature of the change.
+  - `Change: <description>` — what was changed and why.
+  - `Divergence from raw: <explanation>` — required when the page has a `source:` field and the update causes it to differ from `raw/`. Write `none` if no divergence (e.g. formatting fix).
 
 Treat these as a contract with future-you, not as decoration: the only reason they exist is so the next agent (or a script) can read past entries deterministically.
 
