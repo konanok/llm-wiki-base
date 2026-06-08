@@ -68,14 +68,48 @@ function getProcessedSources(dir) {
 }
 
 const processed = getProcessedSources(wikiDir);
-const rawFiles = fs
-  .readdirSync(rawDir)
-  .filter((f) => f.endsWith(".md"))
-  .sort();
 
-for (const file of rawFiles) {
-  const rel = path
-    .relative(projectRoot, path.join(rawDir, file))
-    .replace(/\\/g, "/");
+// Recursively walk raw/ directory, following symlinks
+const rawFiles = [];
+// Track visited real paths to prevent infinite loops from symlink cycles
+const visited = new Set();
+
+function walkRaw(d) {
+  if (!fs.existsSync(d)) return;
+  let real;
+  try {
+    real = fs.realpathSync(d);
+  } catch {
+    return; // broken symlink or unreadable path
+  }
+  if (visited.has(real)) return;
+  visited.add(real);
+
+  for (const entry of fs.readdirSync(d, { withFileTypes: true })) {
+    const abs = path.join(d, entry.name);
+    if (entry.isSymbolicLink()) {
+      try {
+        const stat = fs.statSync(abs); // follows symlink to target
+        if (stat.isDirectory()) {
+          walkRaw(abs);
+        } else if (stat.isFile() && entry.name.endsWith(".md")) {
+          rawFiles.push(abs);
+        }
+      } catch {
+        // broken symlink, skip
+      }
+    } else if (entry.isDirectory()) {
+      walkRaw(abs);
+    } else if (entry.isFile() && entry.name.endsWith(".md")) {
+      rawFiles.push(abs);
+    }
+  }
+}
+
+walkRaw(rawDir);
+rawFiles.sort();
+
+for (const absPath of rawFiles) {
+  const rel = path.relative(projectRoot, absPath).replace(/\\/g, "/");
   if (!processed.has(rel)) console.log(rel);
 }
