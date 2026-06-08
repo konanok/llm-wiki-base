@@ -6,13 +6,13 @@
 # File not present = no exclusions (default behavior unchanged).
 
 # Personal / non-technical files — not suitable for wiki synthesis
-03/*绩效*
-03/*晋升*
-03/*述职*
-03/*自评*
-03/*面谈*
-03/*week*
-03/*Week*
-03/*TODO*
-03/*手里面的事情*
-03/*实习生安排*
+03/**/*绩效*
+03/**/*晋升*
+03/**/*述职*
+03/**/*自评*
+03/**/*面谈*
+03/**/*week*
+03/**/*Week*
+03/**/*TODO*
+03/**/*手里面的事情*
+03/**/*实习生安排*
