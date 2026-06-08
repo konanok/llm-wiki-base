@@ -52,7 +52,7 @@ Two phases.
 
 ### Phase 1: Create summary pages
 
-0. **Identify sources.** Run `node .workflow/scripts/find-unprocessed-raw.js`. Files matching patterns in `.workflow/raw-exclude.txt` are automatically excluded (printed to stderr as `[excluded]`).
+0. **Identify sources.** Run `node .workflow/scripts/find-unprocessed-raw.js`. Files matching patterns in `raw/.exclude` are automatically excluded; files listed in `raw/.skip` are filtered as previously reviewed. Neither appears in the output by default (add `--verbose` to see `[excluded]` / `[skipped]` details on stderr). The remaining output is the candidate list for this ingest.
 
 1. **Decide on parallelism.** Estimate the work, then choose one of:
 
@@ -89,7 +89,9 @@ Two phases.
 
 4. **Update `wiki/index.md`.** Add new entries under appropriate categories.
 
-5. **Append to `wiki/log.md`.** Use the "Log entry format" defined in AGENTS.md. For an `ingest` entry that means at minimum:
+5. **Record skipped files.** If any raw files from the candidate list were reviewed but intentionally not processed (e.g. too trivial, duplicate of existing content, not suitable for wiki synthesis), append their paths to `raw/.skip` (one per line, relative to `raw/`, optional `# reason` comment). This prevents them from appearing as "unprocessed" in future ingest scans.
+
+6. **Append to `wiki/log.md`.** Use the "Log entry format" defined in AGENTS.md. For an `ingest` entry that means at minimum:
 
    ```
    ## [YYYY-MM-DD] ingest | <short title, e.g. "Ingested 3 papers on attention">
@@ -105,7 +107,7 @@ Two phases.
 
    In auto mode, also append `- [ ]` TODO items for any pages with `reviewed: false`.
 
-6. **Self-audit (recommended).** This is still a sequential step in Phase 2 — one reviewer runs after step 5, not alongside the Phase 1 workers. Dispatch one independent reviewer subagent. Give it: the list of newly-created summary pages, the corresponding raw files, and the constraint above ("Raw is the authoritative source"). Ask it to verify:
+7. **Self-audit (recommended).** This is still a sequential step in Phase 2 — one reviewer runs after step 6, not alongside the Phase 1 workers. Dispatch one independent reviewer subagent. Give it: the list of newly-created summary pages, the corresponding raw files, and the constraint above ("Raw is the authoritative source"). Ask it to verify:
 
    - No raw content of operational value (commands, SQL, IPs, IDs, complete code blocks) was dropped from the summary.
    - No claim was added that has no support in the raw file.
@@ -114,6 +116,6 @@ Two phases.
 
    Surface findings in the log under the `Self-audit:` field (see log format in AGENTS.md). Critical findings (data drift, hallucinated facts) require fixing before commit; minor findings can be logged as `- [ ]` TODO.
 
-7. **Confirm review** (interactive only). Summarize changes. If the human confirms, set `reviewed: true`.
+8. **Confirm review** (interactive only). Summarize changes. If the human confirms, set `reviewed: true`.
 
-8. **Offer to commit.**
+9. **Offer to commit.**

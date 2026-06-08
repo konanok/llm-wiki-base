@@ -8,11 +8,11 @@ const realScript = fs.realpathSync(__filename);
 const projectRoot = path.resolve(path.dirname(realScript), "../..");
 
 // ---------- Exclude patterns ----------
-// Read .workflow/raw-exclude.txt and compile glob patterns.
+// Read raw/.exclude and compile glob patterns.
 // Supports * (any non-/ chars) and ** (any chars including /).
 
 function loadExcludePatterns() {
-  const excludeFile = path.join(projectRoot, ".workflow/raw-exclude.txt");
+  const excludeFile = path.join(projectRoot, "raw/.exclude");
   if (!fs.existsSync(excludeFile)) return [];
   const lines = fs.readFileSync(excludeFile, "utf-8").split(/\r?\n/);
   const patterns = [];
@@ -39,16 +39,45 @@ function loadExcludePatterns() {
   return patterns;
 }
 
+// ---------- Skip list ----------
+// Read raw/.skip — exact file paths (relative to raw/) that were reviewed
+// and intentionally not processed during a previous ingest.
+
+function loadSkipList() {
+  const skipFile = path.join(projectRoot, "raw/.skip");
+  if (!fs.existsSync(skipFile)) return new Set();
+  const lines = fs.readFileSync(skipFile, "utf-8").split(/\r?\n/);
+  const skipped = new Set();
+  for (const line of lines) {
+    // Strip inline comments: ' #' and everything after (space before # distinguishes from # in filenames)
+    const stripped = line.replace(/\s+#.*$/, "").trim();
+    if (!stripped) continue;
+    skipped.add(stripped);
+  }
+  return skipped;
+}
+
 const excludePatterns = loadExcludePatterns();
+const skipList = loadSkipList();
 
 function isExcluded(relPath) {
   // relPath is relative to raw/, e.g. "03/2024/绩效自评-2024.md"
   return excludePatterns.some((p) => p.test(relPath));
 }
 
+function isSkipped(relPath) {
+  return skipList.has(relPath);
+}
+
+// ---------- CLI ----------
+// Usage: node find-unprocessed-raw.js [--verbose] [wiki-pages-dir] [raw-dir]
+// --verbose  Print [excluded] and [skipped] entries to stderr for debugging.
+const verbose = process.argv.includes("--verbose");
+const posArgs = process.argv.slice(2).filter((a) => a !== "--verbose");
+
 // path.resolve (not path.join) so absolute user-supplied paths work as-is.
-const wikiDir = path.resolve(projectRoot, process.argv[2] || "wiki/pages");
-const rawDir = path.resolve(projectRoot, process.argv[3] || "raw");
+const wikiDir = path.resolve(projectRoot, posArgs[0] || "wiki/pages");
+const rawDir = path.resolve(projectRoot, posArgs[1] || "raw");
 
 function getProcessedSources(dir) {
   const sources = new Set();
@@ -126,6 +155,8 @@ function walkRaw(d) {
 
   for (const entry of fs.readdirSync(d, { withFileTypes: true })) {
     const abs = path.join(d, entry.name);
+    // Skip dotfiles (e.g. .exclude, .skip, .gitkeep)
+    if (entry.name.startsWith(".")) continue;
     if (entry.isSymbolicLink()) {
       try {
         const stat = fs.statSync(abs); // follows symlink to target
@@ -148,12 +179,30 @@ function walkRaw(d) {
 walkRaw(rawDir);
 rawFiles.sort();
 
+let countExcluded = 0;
+let countSkipped = 0;
+let countProcessed = 0;
+let countUnprocessed = 0;
+
 for (const absPath of rawFiles) {
   const rel = path.relative(projectRoot, absPath).replace(/\\/g, "/");
   const relToRaw = path.relative(rawDir, absPath).replace(/\\/g, "/");
   if (isExcluded(relToRaw)) {
-    console.error("[excluded] " + rel);
+    if (verbose) console.error("[excluded] " + rel);
+    countExcluded++;
     continue;
   }
-  if (!processed.has(rel)) console.log(rel);
+  if (isSkipped(relToRaw)) {
+    if (verbose) console.error("[skipped] " + rel);
+    countSkipped++;
+    continue;
+  }
+  if (processed.has(rel)) {
+    countProcessed++;
+    continue;
+  }
+  console.log(rel);
+  countUnprocessed++;
 }
+
+console.error(`-- ${countUnprocessed} unprocessed, ${countProcessed} processed, ${countExcluded} excluded, ${countSkipped} skipped`);

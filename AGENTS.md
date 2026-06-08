@@ -20,7 +20,9 @@ When starting work on this wiki:
 
 Three layers:
 
-1. **`raw/`** — Immutable curated sources. Original documents saved as-is (markdown, text, PDF, images). Never modified after ingestion.
+1. **`raw/`** — Immutable curated sources. Original documents saved as-is (markdown, text, PDF, images). Never modified after ingestion. Two dotfiles control which files the ingest pipeline considers:
+   - `raw/.exclude` — Glob patterns (one per line) for categories that should never be processed (e.g. week logs, TODO files). Lives here because it is data-layer configuration, not infrastructure.
+   - `raw/.skip` — Exact file paths (one per line, relative to `raw/`, optional ` # reason` comment — space before `#` distinguishes it from `#` in filenames) for individual files that were reviewed during ingest but intentionally not processed. Append to this file when you decide not to create a wiki page for a raw source.
 2. **`wiki/`** — LLM-generated content. Summaries, entity pages, concept pages, comparisons, and synthesis. Continuously updated as new sources are ingested.
 3. **This file (AGENTS.md)** — Schema. Defines conventions, page templates, and workflows. Changes here reshape how the wiki operates.
 
@@ -42,7 +44,7 @@ All scripts accept optional positional path arguments; absolute paths are suppor
 
 | Script | Purpose | Default usage |
 | --- | --- | --- |
-| `find-unprocessed-raw.js` | List files in `raw/` with no corresponding summary page in `wiki/pages/`. Run first during `/ingest`. | `node .workflow/scripts/find-unprocessed-raw.js [wiki-pages-dir] [raw-dir]` |
+| `find-unprocessed-raw.js` | List files in `raw/` with no corresponding summary page in `wiki/pages/`. Respects `raw/.exclude` (pattern-based) and `raw/.skip` (file-level). Add `--verbose` to print `[excluded]` / `[skipped]` entries to stderr for debugging. Run first during `/ingest`. | `node .workflow/scripts/find-unprocessed-raw.js [--verbose] [wiki-pages-dir] [raw-dir]` |
 | `check-broken-links.js` | List `[[wiki-links]]` in `wiki/pages/` and `wiki/index.md` that point to pages which do not exist. Exits non-zero on any breakage so it is pipeline-friendly. | `node .workflow/scripts/check-broken-links.js [wiki-pages-dir] [index-file]` |
 | `find-orphan-pages.js` | Print incoming/outgoing wiki-link counts per page; flags `[ORPHAN]` and `[no-page-incoming]` candidates. Excludes `index.md` from incoming counts by design (catalog reference, not a semantic relation). | `node .workflow/scripts/find-orphan-pages.js [wiki-pages-dir]` |
 

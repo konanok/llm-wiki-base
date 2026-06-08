@@ -1,0 +1,4 @@
+# Skipped raw files — reviewed during ingest but intentionally not processed.
+# One file path per line, relative to raw/ root.
+# Optional inline comment after ' #' (space + #) — the ' #' and everything after is ignored.
+# During ingest, append files here when you review a raw source and decide not to create a wiki page.
