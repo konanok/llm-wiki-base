@@ -15,6 +15,7 @@ When starting work on this wiki:
 - Never modify files in `raw/`. They are immutable curated sources.
 - Never set `reviewed: true` in page frontmatter without explicit human confirmation.
 - Never delete or rewrite existing wiki pages without first checking `wiki/index.md` and related cross-references.
+- Never add `[[wiki-link]]` references that lack a genuine topical relationship, including to resolve orphan or no-page-incoming status.
 
 ## Architecture
 
@@ -46,7 +47,7 @@ All scripts accept optional positional path arguments; absolute paths are suppor
 | --- | --- | --- |
 | `find-unprocessed-raw.js` | List files in `raw/` with no corresponding summary page in `wiki/pages/`. Respects `raw/.exclude` (pattern-based) and `raw/.skip` (file-level). Add `--verbose` to print `[excluded]` / `[skipped]` entries to stderr for debugging. Run first during `/ingest`. | `node .workflow/scripts/find-unprocessed-raw.js [--verbose] [wiki-pages-dir] [raw-dir]` |
 | `check-broken-links.js` | List `[[wiki-links]]` in `wiki/pages/` and `wiki/index.md` that point to pages which do not exist. Exits non-zero on any breakage so it is pipeline-friendly. | `node .workflow/scripts/check-broken-links.js [wiki-pages-dir] [index-file]` |
-| `find-orphan-pages.js` | Print incoming/outgoing wiki-link counts per page; flags `[ORPHAN]` and `[no-page-incoming]` candidates. Excludes `index.md` from incoming counts by design (catalog reference, not a semantic relation). | `node .workflow/scripts/find-orphan-pages.js [wiki-pages-dir]` |
+| `find-orphan-pages.js` | Print incoming/outgoing wiki-link counts per page; flags `[ORPHAN]`/`[ORPHAN:note-distill]` and `[no-page-incoming]`/`[no-page-incoming:note-distill]` candidates. Note-distill pages (frontmatter `source: note-distill:*`) are tagged with `:note-distill` suffix. Excludes `index.md` from incoming counts by design (catalog reference, not a semantic relation). | `node .workflow/scripts/find-orphan-pages.js [wiki-pages-dir]` |
 
 ## Page Format
 

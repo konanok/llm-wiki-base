@@ -37,6 +37,16 @@ reviewed: false
 | `til` | Conversation-distilled note written by note-distill | Today-I-learned notes from coding sessions |
 | `adr` | Conversation-distilled note written by note-distill | Architecture decision records from coding sessions |
 
+## Scope
+
+| Directory | Read | Write | Notes |
+| --- | --- | --- | --- |
+| `raw/` | ✅ | ❌ | Immutable curated sources |
+| `wiki/pages/` | ✅ | ✅ | Create/update summary pages; includes `wiki/pages/notes/` |
+| `wiki/index.md` | ✅ | ✅ | Add entries |
+| `wiki/overview.md` | ✅ | ✅ | Periodic global synthesis |
+| `wiki/log.md` | ✅ | ✅ | Append ingest log |
+
 ## Modes
 
 - **Interactive** (default): discuss with the human. `reviewed: false` until human confirms.

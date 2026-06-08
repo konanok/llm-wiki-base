@@ -4,10 +4,24 @@ You are the wiki agent. Perform a health check on the wiki and auto-fix safe iss
 
 > **Concurrency model.** Lint cannot be parallelized — most checks (orphan pages, missing cross-references, contradictions, data gaps) require a full-graph view. Splitting pages across worker subagents creates blind spots between the splits. The optimization direction here is **mechanization** (scripts replace manual grep/counting) and **self-audit** (an independent reviewer subagent re-checks the main agent's output), not parallelism.
 
+## Scope
+
+| Directory | Read | Write | Notes |
+| --- | --- | --- | --- |
+| `raw/` | ✅ | ❌ | Unprocessed-source check via `find-unprocessed-raw.js` |
+| `wiki/pages/` | ✅ | ✅ (auto-fix) | Full orphan / cross-reference / contradiction checks; includes `wiki/pages/notes/` |
+| `wiki/index.md` | ✅ | ✅ (if needed) | Broken-link check includes index |
+| `wiki/overview.md` | ✅ | ✅ (if needed) | May contain `[[wiki-links]]` that need fixing |
+| `wiki/log.md` | ✅ | ✅ (append lint log) | |
+
 ## Modes
 
 - **Full** (default): run the complete health check below, including contradictions, stale content, missing cross-references, data gaps, unprocessed sources, and unreviewed pages.
 - **Wiring** (`--mode=wiring`): run only graph-wiring and metadata maintenance. In wiring mode, do not perform contradiction, stale-content, or data-gap semantic rewrites; report only mechanical issues and safe link/metadata fixes.
+
+## Red Lines
+
+- **Never add `[[wiki-link]]` references that lack a genuine topical relationship**, including to resolve orphan or no-page-incoming status. A page with zero links is better than a page with misleading links — readers trust wiki-links to point to related content.
 
 ## Red Lines for note-distill pages
 
@@ -17,7 +31,7 @@ A note-distill page is detected by frontmatter `source: note-distill:*`, not by 
 - Do not rewrite sentences or add new conclusions.
 - Do not automatically change `reviewed`.
 - Do not change `type`; `til` / `adr` is a hard path constraint for `wiki/pages/notes/`.
-- Allowed auto-fixes only: add `[[wiki-link]]` references to already-mentioned stable concepts/entities, append a thin `## 相关` link list when no natural insertion point exists, update `updated`, and deduplicate `tags`.
+- Allowed auto-fixes only: add `[[wiki-link]]` references to already-mentioned stable concepts/entities where a genuine topical relationship exists, update `updated`, and deduplicate `tags`.
 - Missing cross-reference fixes should point from notes to stable pages. Do not automatically add reverse links from stable concept/entity pages to every note; Obsidian backlinks cover that discovery path.
 
 ## Process
@@ -32,12 +46,12 @@ A note-distill page is detected by frontmatter `source: note-distill:*`, not by 
 
    Treat `[ORPHAN]` rows from `find-orphan-pages.js` as orphan-check candidates in step 2. Treat any output from `check-broken-links.js` as broken-link issues. Treat any output from `find-unprocessed-raw.js` as unprocessed-source issues.
 
-1. **Read all pages.** Start with `wiki/index.md`, then read every page in `wiki/pages/`. Build a complete picture of the wiki's content and cross-reference graph. This step is for semantic checks (contradictions, missing semantic links, stale claims) — the mechanical checks were already covered in step 0.
+1. **Read all pages.** Start with `wiki/index.md`, then read every page in `wiki/pages/` (includes `wiki/pages/notes/`). Build a complete picture of the wiki's content and cross-reference graph. This step is for semantic checks (contradictions, missing semantic links, stale claims) — the mechanical checks were already covered in step 0.
 
 2. **Check for issues:**
    - **Contradictions** — Two pages making incompatible claims. Note both pages and the conflicting statements. Skip in `--mode=wiring`.
    - **Stale content** — Pages with `updated` dates significantly older than related newer pages, or claims that may need revision. In `--mode=wiring`, only update `updated` for files actually modified by the wiring pass.
-   - **Orphan pages** — Pages with zero incoming AND zero outgoing cross-references (per script output in step 0). Every page should link to or be linked from at least one other page. For `source: note-distill:*` pages, report orphan status as Suggestion; for other pages, report as Warning.
+   - **Orphan pages** — Pages with zero incoming AND zero outgoing cross-references (per script output in step 0). Note-distill pages (tagged `[ORPHAN:note-distill]` or `[no-page-incoming:note-distill]` by the script) are excluded from this check by design — they are independent sediment, not part of the curated content graph. For non-note pages, report as Warning.
    - **Missing cross-references** — Pages that clearly relate to each other but aren't linked. Use semantic understanding, not just keyword matching. Avoid keyword-only matches that don't reflect a real topical relationship. In `--mode=wiring`, add links from notes to stable pages rather than from stable pages back to every note.
    - **Data gaps** — Topics or entities mentioned across multiple pages but lacking a dedicated page. Skip in `--mode=wiring`.
    - **Unprocessed sources** — Files in `raw/` with no corresponding summary page (per script output in step 0).

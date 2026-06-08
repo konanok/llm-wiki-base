@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 //
 // Report incoming/outgoing wiki-link counts for every page in wiki/pages/,
-// recursively.
+// recursively. Note-distill pages (frontmatter `source: note-distill:*`) are
+// excluded from orphan reporting — they are independent sediment, not part of
+// the curated content graph.
 //
 // A page with 0 incoming AND 0 outgoing links is an orphan. A page with
 // 0 incoming but >0 outgoing is a "dead-end source". The agent uses this
@@ -127,6 +129,13 @@ for (const abs of pageFiles) {
   pageContents[page] = fs.readFileSync(abs, "utf-8");
 }
 
+// Detect note-distill pages by frontmatter source field
+function isNoteDistillPage(content) {
+  const fm = content.match(/^---\r?\n([\s\S]*?\r?\n)---/);
+  if (!fm) return false;
+  return /^source:\s*note-distill:/m.test(fm[1]);
+}
+
 // Build outgoing map: page -> Set of pages it links to (excluding self)
 const outgoing = {};
 for (const page of Object.keys(pageContents)) {
@@ -154,7 +163,9 @@ rows.sort(
 );
 
 for (const ambiguity of basenameAmbiguities) {
-  console.log(`AMBIGUITY  ${ambiguity.basename}  ->  ${ambiguity.pages.join(", ")}`);
+  console.log(
+    `AMBIGUITY  ${ambiguity.basename}  ->  ${ambiguity.pages.join(", ")}`
+  );
 }
 
 const inW = Math.max(2, ...rows.map((r) => String(r.in).length));
@@ -168,11 +179,16 @@ console.log(
 );
 console.log(`${"in".padStart(inW)}  ${"out".padStart(outW)}  page`);
 for (const r of rows) {
+  const noteDistill = isNoteDistillPage(pageContents[r.page]);
   const tag =
     r.in === 0 && r.out === 0
-      ? "  [ORPHAN]"
+      ? noteDistill
+        ? "  [ORPHAN:note-distill]"
+        : "  [ORPHAN]"
       : r.in === 0
-      ? "  [no-page-incoming]"
+      ? noteDistill
+        ? "  [no-page-incoming:note-distill]"
+        : "  [no-page-incoming]"
       : "";
   console.log(
     `${String(r.in).padStart(inW)}  ${String(r.out).padStart(outW)}  ${
