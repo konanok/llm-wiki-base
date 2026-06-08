@@ -7,6 +7,45 @@ const path = require("path");
 const realScript = fs.realpathSync(__filename);
 const projectRoot = path.resolve(path.dirname(realScript), "../..");
 
+// ---------- Exclude patterns ----------
+// Read .workflow/raw-exclude.txt and compile glob patterns.
+// Supports * (any non-/ chars) and ** (any chars including /).
+
+function loadExcludePatterns() {
+  const excludeFile = path.join(projectRoot, ".workflow/raw-exclude.txt");
+  if (!fs.existsSync(excludeFile)) return [];
+  const lines = fs.readFileSync(excludeFile, "utf-8").split(/\r?\n/);
+  const patterns = [];
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    // Convert glob to RegExp: ** → .*, * → [^/]*, else escape
+    let re = "";
+    let i = 0;
+    while (i < trimmed.length) {
+      if (trimmed[i] === "*" && trimmed[i + 1] === "*") {
+        re += ".*";
+        i += 2;
+      } else if (trimmed[i] === "*") {
+        re += "[^/]*";
+        i += 1;
+      } else {
+        re += trimmed[i].replace(/[.+?^${}()|[\]\\]/g, "\\$&");
+        i += 1;
+      }
+    }
+    patterns.push(new RegExp("^" + re + "$"));
+  }
+  return patterns;
+}
+
+const excludePatterns = loadExcludePatterns();
+
+function isExcluded(relPath) {
+  // relPath is relative to raw/, e.g. "03/2024/绩效自评-2024.md"
+  return excludePatterns.some((p) => p.test(relPath));
+}
+
 // path.resolve (not path.join) so absolute user-supplied paths work as-is.
 const wikiDir = path.resolve(projectRoot, process.argv[2] || "wiki/pages");
 const rawDir = path.resolve(projectRoot, process.argv[3] || "raw");
@@ -111,5 +150,10 @@ rawFiles.sort();
 
 for (const absPath of rawFiles) {
   const rel = path.relative(projectRoot, absPath).replace(/\\/g, "/");
+  const relToRaw = path.relative(rawDir, absPath).replace(/\\/g, "/");
+  if (isExcluded(relToRaw)) {
+    console.error("[excluded] " + rel);
+    continue;
+  }
   if (!processed.has(rel)) console.log(rel);
 }

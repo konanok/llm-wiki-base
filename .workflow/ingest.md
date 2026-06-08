@@ -52,7 +52,7 @@ Two phases.
 
 ### Phase 1: Create summary pages
 
-0. **Identify sources.** Run `node .workflow/scripts/find-unprocessed-raw.js`.
+0. **Identify sources.** Run `node .workflow/scripts/find-unprocessed-raw.js`. Files matching patterns in `.workflow/raw-exclude.txt` are automatically excluded (printed to stderr as `[excluded]`).
 
 1. **Decide on parallelism.** Estimate the work, then choose one of:
 
