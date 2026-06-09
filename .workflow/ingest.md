@@ -14,7 +14,7 @@ reviewed: false
 ---
 ```
 
-> **Date/time rule.** `created` and `updated` must be the real current time — never fabricate a date or use `00:00:00` as a placeholder. Use a tool (e.g. shell `date`, system clock) to get the exact time.
+> **Date/time rule.** `created` and `updated` must be the real current time. You must call `date '+%Y-%m-%d %H:%M:%S'` to get the exact timestamp — never compose it from session context, use `00:00:00` as a placeholder, or round seconds to zero.
 
 | Field | Description |
 | --- | --- |
@@ -36,6 +36,7 @@ reviewed: false
 | `comparison` | Cross-source comparison | Comparing perspectives from articles |
 | `til` | Conversation-distilled note written by note-distill | Today-I-learned notes from coding sessions |
 | `adr` | Conversation-distilled note written by note-distill | Architecture decision records from coding sessions |
+| `design` | Conversation-distilled note written by note-distill | Technical design documents from coding sessions |
 
 ## Scope
 

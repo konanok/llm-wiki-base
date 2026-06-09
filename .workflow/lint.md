@@ -30,7 +30,7 @@ A note-distill page is detected by frontmatter `source: note-distill:*`, not by 
 - Do not rewrite body prose.
 - Do not rewrite sentences or add new conclusions.
 - Do not automatically change `reviewed`.
-- Do not change `type`; `til` / `adr` is a hard path constraint for `wiki/pages/notes/`.
+- Do not change `type`; `til` / `adr` / `design` is a hard path constraint for `wiki/pages/notes/`.
 - Allowed auto-fixes only: add `[[wiki-link]]` references to already-mentioned stable concepts/entities where a genuine topical relationship exists, update `updated`, and deduplicate `tags`.
 - Missing cross-reference fixes should point from notes to stable pages. Do not automatically add reverse links from stable concept/entity pages to every note; Obsidian backlinks cover that discovery path.
 
@@ -59,7 +59,7 @@ A note-distill page is detected by frontmatter `source: note-distill:*`, not by 
 
 3. **Auto-fix safe issues.** Apply fixes that require no human judgment:
    - **Missing cross-references** — add `[[page-name]]` links where pages clearly relate. Verify the relationship is topical, not merely keyword-shared. For note-distill pages, prefer linking from the note to stable pages; do not auto-add reverse links from stable pages to notes.
-   - **Stale `updated` dates** — update frontmatter `updated` timestamp on pages that were modified but not timestamped. "Modified" includes ANY file change: prose edits, link additions/removals, tag changes, frontmatter metadata updates. If you touched the file, update `updated` to the current real time (see the date/time rule in `ingest.md`).
+   - **Stale `updated` dates** — update frontmatter `updated` timestamp on pages that were modified but not timestamped. "Modified" includes ANY file change: prose edits, link additions/removals, tag changes, frontmatter metadata updates. If you touched the file, update `updated` to the current real time. **You must call `date '+%Y-%m-%d %H:%M:%S'` to get the exact timestamp — never compose it from session context or round seconds to zero.**
    - **Tag cleanup** — deduplicate `tags` arrays without changing their meaning.
    - In `--mode=wiring`, these are the only permitted auto-fixes; do not rewrite prose, resolve contradictions, fill data gaps, or change page `type` / `reviewed`.
 

@@ -63,6 +63,7 @@ Every wiki page uses a fixed frontmatter template and Obsidian `[[wiki-link]]` s
 | `comparison` | Cross-source comparison | Comparing perspectives from articles |
 | `til` | Conversation-distilled note written by note-distill | Today-I-learned notes from coding sessions |
 | `adr` | Conversation-distilled note written by note-distill | Architecture decision records from coding sessions |
+| `design` | Conversation-distilled note written by note-distill | Technical design documents from coding sessions |
 
 ### Naming
 
@@ -81,13 +82,14 @@ All summary/entity/concept/comparison pages live in `wiki/pages/`. Three special
 
 ### Wiki page subdirectories
 
-`wiki/pages/notes/` is the permanent home for note-distill output. Pages under this directory use `type: til` or `type: adr` and `source: note-distill:...`.
+`wiki/pages/notes/` is the permanent home for note-distill output. Pages under this directory use `type: til`, `type: adr`, or `type: design` and `source: note-distill:...`.
 
 - `notes/` is a permanent sedimentation area, not an inbox or lifecycle stage.
-- `til` / `adr` pages never change `type` to `concept`, `entity`, `summary`, or `comparison`, and are not moved as a promotion step.
+- `til` / `adr` / `design` pages never change `type` to `concept`, `entity`, `summary`, or `comparison`, and are not moved as a promotion step.
 - Human review only flips `reviewed: false` to `reviewed: true`; it does not change `type` or file location.
 - If a note should be distilled into a stable concept/entity/comparison page, create a separate page in `wiki/pages/` or an appropriate type subdirectory, then add bidirectional `[[wiki-link]]` references.
 - Do not add `source_authority`, `evidence`, `session-note`, or an inbox buffer layer for note-distill pages.
+- **Note-distill pages must be listed in `wiki/index.md`** under an appropriate category (e.g. "开发笔记"). The index is the entry point for queries; pages not in the index are invisible to the query agent.
 
 ### Log entry format
 
